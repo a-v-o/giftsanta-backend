@@ -37,13 +37,16 @@ export function authenticate(pool, secret) {
     }
 
     const { rows } = await pool.query(
-      "SELECT id, name, email FROM users WHERE id = $1",
+      "SELECT id, name, email, email_verified_at FROM users WHERE id = $1",
       [payload.sub],
     );
     if (!rows[0]) {
       return next(new AppError(401, "UNAUTHORIZED", "Your account is no longer available"));
     }
-    request.user = rows[0];
+    if (!rows[0].email_verified_at) {
+      return next(new AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email address before continuing.", { email: rows[0].email }));
+    }
+    request.user = { id: rows[0].id, name: rows[0].name, email: rows[0].email };
     return next();
   };
 }

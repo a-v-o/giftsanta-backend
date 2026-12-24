@@ -56,8 +56,8 @@ test("returns a member's private assignment using the exchange member user id", 
   const recipientId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   const pool = {
     async query(sql, values) {
-      if (sql === "SELECT id, name, email FROM users WHERE id = $1") {
-        return { rows: [{ id: userId, name: "Member", email: "member@example.test" }] };
+      if (sql === "SELECT id, name, email, email_verified_at FROM users WHERE id = $1") {
+        return { rows: [{ id: userId, name: "Member", email: "member@example.test", email_verified_at: new Date() }] };
       }
       if (sql === "SELECT id, status FROM exchanges WHERE id = $1") {
         return { rows: [{ id: exchangeId, status: "matched" }] };
