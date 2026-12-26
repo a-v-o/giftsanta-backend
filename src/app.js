@@ -19,8 +19,13 @@ export function createApp({
   if (!pool || !jwtSecret) {
     throw new Error("createApp requires a database pool and JWT secret");
   }
+  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+    throw new Error("TRUST_PROXY_HOPS must be a non-negative integer");
+  }
 
   const app = express();
+  app.set("trust proxy", trustProxyHops);
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(cors({

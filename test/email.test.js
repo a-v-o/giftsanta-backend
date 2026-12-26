@@ -8,7 +8,7 @@ test("sends verification email through Gmail SMTP with escaped content", async (
   let message;
   const emailService = createGmailEmailService({
     gmailUser: "gifts@gmail.com",
-    appPassword: "test-app-password",
+    appPassword: "test app password",
     createTransport: options => {
       transportOptions = options;
       return {
@@ -27,7 +27,7 @@ test("sends verification email through Gmail SMTP with escaped content", async (
 
   assert.deepEqual(transportOptions, {
     service: "gmail",
-    auth: { user: "gifts@gmail.com", pass: "test-app-password" },
+    auth: { user: "gifts@gmail.com", pass: "testapppassword" },
   });
   assert.equal(message.from, "GiftSanta <gifts@gmail.com>");
   assert.equal(message.to, "ada@example.com");

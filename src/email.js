@@ -34,7 +34,7 @@ export function createGmailEmailService({
       if (!transporter) {
         transporter = createTransport({
           service: "gmail",
-          auth: { user: gmailUser, pass: appPassword },
+          auth: { user: gmailUser, pass: appPassword.replace(/\s/g, "") },
         });
       }
       await transporter.sendMail({
@@ -45,8 +45,12 @@ export function createGmailEmailService({
         text,
         ...(replyTo ? { replyTo } : {}),
       });
-    } catch {
-      console.error("Gmail SMTP delivery failed");
+    } catch (error) {
+      console.error("Gmail SMTP delivery failed", {
+        code: error?.code ?? "SMTP_ERROR",
+        responseCode: error?.responseCode ?? null,
+        command: error?.command ?? null,
+      });
       throw new AppError(503, "EMAIL_DELIVERY_FAILED", "Email could not be sent. Please try again later.");
     }
   }

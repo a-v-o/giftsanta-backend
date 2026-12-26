@@ -58,6 +58,43 @@ test("serves health and rejects invalid or unauthenticated API requests", async 
   }
 });
 
+test("trusts the configured single proxy hop for rate-limited signup requests", async () => {
+  const app = createApp({
+    pool: { async query() { return { rows: [] }; } },
+    jwtSecret: "a".repeat(32),
+  });
+  assert.equal(app.get("trust proxy"), 1);
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const originalError = console.error;
+  const errors = [];
+  console.error = (...args) => errors.push(args);
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/auth/register`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.23",
+      },
+      body: JSON.stringify({}),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(errors.some(args => String(args[0]).includes("ERR_ERL_UNEXPECTED_X_FORWARDED_FOR")), false);
+  } finally {
+    console.error = originalError;
+    server.closeAllConnections();
+    await new Promise((resolve, reject) => {
+      server.close(error => error ? reject(error) : resolve());
+    });
+  }
+});
+
 test("returns a member's private assignment using the exchange member user id", async () => {
   const secret = "a".repeat(32);
   const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";

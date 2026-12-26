@@ -17,6 +17,10 @@ Express 5 API backed by PostgreSQL. It provides verified accounts, community-upl
 
 The API creates its tables and seeds the initial gift catalogue in the configured database when it starts. Ensure the database provider's SSL requirements are reflected in `DATABASE_URL`. If the provider uses a private CA, download its CA certificate and set `DATABASE_SSL_CA_PATH` to that file; TLS certificate validation remains enabled.
 
+When deployed behind one trusted HTTPS reverse proxy, set `TRUST_PROXY_HOPS=1` so Express can use the proxy's client IP for rate limits. Set it to the actual number of trusted proxy hops for your host; do not set it to `true` or trust client-supplied forwarding headers when the API can be reached directly.
+
+If signup returns an email-delivery error and no verification code arrives, check the backend deployment logs for the SMTP error code, then confirm `GMAIL_USER` and `GMAIL_APP_PASSWORD` are set in the **backend** environment. The sender account needs 2-Step Verification and a current App Password; a regular Google password will not work. The code is sent to the signup email address, and `/api/auth/resend-verification` can send a fresh code after configuration is corrected.
+
 ## API
 
 All endpoints are prefixed with `/api`. Successful JSON responses use resource wrappers such as `{ "user": ... }` or `{ "products": [...] }`. Errors use `{ "error": "...", "code": "...", "details": ... }`. Authenticated endpoints require `Authorization: Bearer <token>`.
