@@ -33,6 +33,15 @@ test("serves health and rejects invalid or unauthenticated API requests", async 
     assert.equal(products.status, 200);
     assert.deepEqual(await products.json(), { products: [] });
 
+    const removedCommerceRoutes = await Promise.all([
+      fetch(`${baseUrl}/merchants/me`),
+      fetch(`${baseUrl}/orders/mine`),
+      fetch(`${baseUrl}/payments/paystack-webhook`, { method: "POST" }),
+    ]);
+    for (const response of removedCommerceRoutes) {
+      assert.equal(response.status, 404);
+    }
+
     const invalidRegistration = await fetch(`${baseUrl}/auth/register`, {
       method: "POST",
       headers: { "content-type": "application/json" },

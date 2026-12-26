@@ -25,7 +25,7 @@ export function createGmailEmailService({
   const sender = from || (gmailUser ? `GiftSanta <${gmailUser}>` : "");
   let transporter;
 
-  async function send({ to, subject, html, text }) {
+  async function send({ to, subject, html, text, replyTo }) {
     if (!gmailUser || !appPassword || !sender) {
       throw new AppError(503, "EMAIL_DELIVERY_UNAVAILABLE", "Email delivery is not configured. Please try again later.");
     }
@@ -43,6 +43,7 @@ export function createGmailEmailService({
         subject,
         html,
         text,
+        ...(replyTo ? { replyTo } : {}),
       });
     } catch {
       console.error("Gmail SMTP delivery failed");
@@ -80,32 +81,16 @@ export function createGmailEmailService({
       });
     },
 
-    sendOrderConfirmation({ to, buyerName, productName, quantity, totalAmount }) {
-      const safeBuyerName = escapeHtml(buyerName);
-      const safeProductName = escapeHtml(productName);
-      const formattedAmount = `₦${totalAmount.toLocaleString("en-NG")}`;
-      return send({
-        to,
-        subject: "Your GiftSanta gift order is confirmed",
-        html: emailDocument(`<h1 style="font-size:22px">Gift order confirmed</h1><p>Hello ${safeBuyerName}, your payment is confirmed.</p><p><strong>${safeProductName}</strong> × ${quantity}<br>Total paid: ${formattedAmount}</p><p>The merchant will prepare and deliver your gift.</p>`),
-        text: `Hello ${buyerName}, your payment is confirmed for ${productName} x ${quantity}. Total paid: ${formattedAmount}. The merchant will prepare and deliver your gift.`,
-      });
-    },
-
-    sendMerchantOrder({ to, merchantName, buyerName, productName, quantity, recipientName, recipientEmail, deliveryAddress, deliveryNote }) {
-      const safeMerchantName = escapeHtml(merchantName);
-      const safeBuyerName = escapeHtml(buyerName);
-      const safeProductName = escapeHtml(productName);
+    sendGiftNotification({ to, recipientName, giverName, giverEmail, productName }) {
       const safeRecipientName = escapeHtml(recipientName);
-      const safeRecipientEmail = escapeHtml(recipientEmail);
-      const safeAddress = escapeHtml(deliveryAddress).replace(/\n/g, "<br>");
-      const safeNote = escapeHtml(deliveryNote).replace(/\n/g, "<br>");
-      const noteHtml = safeNote ? `<p>Gift note: ${safeNote}</p>` : "";
+      const safeGiverName = escapeHtml(giverName);
+      const safeProductName = escapeHtml(productName);
       return send({
         to,
-        subject: `New paid GiftSanta order for ${productName}`,
-        html: emailDocument(`<h1 style="font-size:22px">New paid gift order</h1><p>Hello ${safeMerchantName}, ${safeBuyerName} purchased <strong>${safeProductName}</strong> × ${quantity}.</p><p>Deliver to: ${safeRecipientName}<br>Email: ${safeRecipientEmail}<br>Address:<br>${safeAddress}</p>${noteHtml}<p>Manage the order in your GiftSanta merchant account.</p>`),
-        text: `Hello ${merchantName}, ${buyerName} purchased ${productName} x ${quantity}.\nDeliver to: ${recipientName} (${recipientEmail})\nAddress: ${deliveryAddress}${deliveryNote ? `\nGift note: ${deliveryNote}` : ""}\nManage the order in your GiftSanta merchant account.`,
+        replyTo: giverEmail,
+        subject: `${giverName} sent you a gift idea on GiftSanta`,
+        html: emailDocument(`<h1 style="font-size:22px">A gift for you</h1><p>Hello ${safeRecipientName}, ${safeGiverName} recorded a gift for you on GiftSanta:</p><p><strong>${safeProductName}</strong></p><p>Connect with ${safeGiverName} to arrange the gift. GiftSanta does not process payments or delivery.</p>`),
+        text: `Hello ${recipientName}, ${giverName} recorded a gift for you on GiftSanta: ${productName}. Connect with ${giverName} to arrange the gift. GiftSanta does not process payments or delivery.`,
       });
     },
   };

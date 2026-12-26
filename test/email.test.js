@@ -92,3 +92,29 @@ test("escapes user-supplied exchange details in invitation email HTML", async ()
   assert.doesNotMatch(message.html, /<script>/);
   assert.match(message.html, /https:\/\/app\.example\.com/);
 });
+
+test("notifies gift recipients and allows replies to the giver", async () => {
+  let message;
+  const emailService = createGmailEmailService({
+    gmailUser: "gifts@gmail.com",
+    appPassword: "test-app-password",
+    createTransport: () => ({
+      async sendMail(input) {
+        message = input;
+      },
+    }),
+  });
+
+  await emailService.sendGiftNotification({
+    to: "recipient@example.com",
+    recipientName: "Recipient",
+    giverName: "Giver",
+    giverEmail: "giver@example.com",
+    productName: "<Gift idea>",
+  });
+
+  assert.equal(message.to, "recipient@example.com");
+  assert.equal(message.replyTo, "giver@example.com");
+  assert.match(message.html, /&lt;Gift idea&gt;/);
+  assert.match(message.text, /GiftSanta does not process payments/);
+});

@@ -5,20 +5,16 @@ import { createGmailEmailService } from "./email.js";
 import { AppError } from "./errors.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createExchangesRouter } from "./routes/exchanges.js";
-import { createAdminMerchantsRouter, createMerchantsRouter } from "./routes/merchants.js";
-import { createOrdersRouter, createPaystackWebhookRouter } from "./routes/orders.js";
+import { createGiftsRouter } from "./routes/gifts.js";
 import { createProductsRouter } from "./routes/products.js";
 import { createProfileRouter } from "./routes/profile.js";
 import { createWishlistRouter } from "./routes/wishlist.js";
-import { createPaystackService } from "./paystack.js";
 
 export function createApp({
   pool,
   jwtSecret,
   corsOrigins = [],
-  adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map(email => email.trim().toLowerCase()).filter(Boolean),
   emailService = createGmailEmailService(),
-  paystack = createPaystackService(),
 }) {
   if (!pool || !jwtSecret) {
     throw new Error("createApp requires a database pool and JWT secret");
@@ -42,16 +38,13 @@ export function createApp({
     },
   }));
 
-  app.use("/api/payments", createPaystackWebhookRouter(pool, paystack, emailService));
   app.get("/api/health", async (request, response) => {
     await pool.query("SELECT 1");
     response.json({ status: "ok" });
   });
   app.use("/api/auth", createAuthRouter(pool, jwtSecret, emailService));
   app.use("/api/products", createProductsRouter(pool, jwtSecret));
-  app.use("/api/merchants", createMerchantsRouter(pool, jwtSecret, paystack));
-  app.use("/api/admin/merchants", createAdminMerchantsRouter(pool, jwtSecret, adminEmails));
-  app.use("/api/orders", createOrdersRouter(pool, jwtSecret, paystack, emailService));
+  app.use("/api/gifts", createGiftsRouter(pool, jwtSecret, emailService));
   app.use("/api/users", createProfileRouter(pool, jwtSecret, emailService));
   app.use("/api/wishlist", createWishlistRouter(pool, jwtSecret));
   app.use("/api/exchanges", createExchangesRouter(pool, jwtSecret, emailService));

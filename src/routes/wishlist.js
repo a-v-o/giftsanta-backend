@@ -9,9 +9,11 @@ export function createWishlistRouter(pool, secret) {
 
   router.get("/", async (request, response) => {
     const { rows } = await pool.query(
-      `SELECT p.id, p.name, p.price, p.category, p.emoji, p.description, w.created_at AS saved_at
+      `SELECT p.id, p.name, p.price, p.category, p.emoji, p.description,
+              p.created_by, creator.name AS creator_name, w.created_at AS saved_at
        FROM wishlist_items w
        JOIN products p ON p.id = w.product_id
+       LEFT JOIN users creator ON creator.id = p.created_by
        WHERE w.user_id = $1
        ORDER BY w.created_at DESC`,
       [request.user.id],

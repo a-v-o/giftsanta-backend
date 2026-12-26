@@ -35,42 +35,17 @@ export const profileSchema = z.object({
   email: normalizedEmail.optional(),
 }).strict().refine(value => Object.keys(value).length > 0, "Provide a name or email to update");
 
-export const merchantApplicationSchema = z.object({
-  businessName: z.string().trim().min(1).max(120),
-  settlementBank: z.string().trim().min(1).max(30),
-  accountNumber: z.string().regex(/^\d{10}$/),
-  contactPhone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/),
-}).strict();
-
-export const merchantReviewSchema = z.object({
-  status: z.enum(["approved", "rejected"]),
-}).strict();
-
 export const productSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  price: z.number().int().safe().positive().max(50_000_000),
+  price: z.number().int().safe().positive().max(50_000_000).nullable().optional(),
   category: z.enum(PRODUCT_CATEGORIES),
   emoji: z.string().trim().min(1).max(8).default("🎁"),
   description: z.string().trim().max(500).default(""),
-  stockQuantity: z.number().int().safe().min(0).max(100_000),
 }).strict();
 
-export const newProductSchema = productSchema.refine(product => product.stockQuantity > 0, {
-  path: ["stockQuantity"],
-  message: "New products must have at least one item in stock",
-});
-
-export const orderSchema = z.object({
+export const giftSchema = z.object({
   productId: z.string().uuid(),
-  quantity: z.number().int().min(1).max(20),
-  recipientName: displayName,
   recipientEmail: normalizedEmail,
-  deliveryAddress: z.string().trim().min(10).max(500),
-  deliveryNote: z.string().trim().max(500).default(""),
-}).strict();
-
-export const orderStatusSchema = z.object({
-  status: z.enum(["processing", "shipped", "delivered"]),
 }).strict();
 
 const invitationSchema = z.object({
